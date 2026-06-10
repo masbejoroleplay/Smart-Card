@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Card Roxwood — Formatter</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0B1E3D;
+    --navy-mid: #163060;
+    --gold: #C8973A;
+    --gold-light: #E8B95A;
+    --gold-dim: #7A5A22;
+    --surface: #F5F6F8;
+    --white: #FFFFFF;
+    --text: #1A1A2E;
+    --text-muted: #5A6370;
+    --border: #D8DCE2;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--navy);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header-stripe {
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0px, var(--gold) 32px, var(--navy-mid) 32px, var(--navy-mid) 40px);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 32px;
+  }
+
+  .badge-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .badge-icon svg { width: 26px; height: 26px; fill: var(--navy); }
+
+  .header-text h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .header-text p {
+    font-size: 12px;
+    color: var(--gold-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    max-width: 760px;
+    width: 100%;
+    margin: 32px auto;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* ── Textarea ── */
+  textarea {
+    width: 100%;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { border-color: var(--gold); }
+
+  /* ── Controls row ── */
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .ctrl-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .toggle-group {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .toggle-group button {
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--white);
+    color: var(--text-muted);
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .toggle-group button.active {
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  .toggle-group button:not(:last-child) {
+    border-right: 1px solid var(--border);
+  }
+
+  .btn-clear {
+    margin-left: auto;
+    padding: 9px 18px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .btn-clear:hover { border-color: #C62828; color: #C62828; }
+
+  .kta-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.15s, color 0.15s;
+    user-select: none;
+  }
+
+  .kta-label:hover { border-color: #5B8DEF; color: #2A5CC4; }
+  .kta-label input[type="checkbox"] { accent-color: #5B8DEF; width: 14px; height: 14px; cursor: pointer; }
+  .kta-label.checked { border-color: #5B8DEF; color: #2A5CC4; background: #EEF3FD; }
+
+
+  /* ── Output section ── */
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .output-box {
+    background: var(--navy);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--gold-light);
+    white-space: pre;
+    overflow-x: auto;
+    min-height: 48px;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+  }
+
+  .output-box .placeholder { color: #3A4A6A; }
+
+  .btn-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+
+  .btn-copy:hover { border-color: var(--gold); color: var(--gold-dim); background: #FDF6EB; }
+  .btn-copy.success { border-color: #2E7D32; color: #2E7D32; background: #F1F8F1; }
+
+  .btn-copy svg { width: 14px; height: 14px; }
+
+  /* ── Column legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+
+  /* ── Input Website ── */
+  .web-fields { display: flex; flex-direction: column; gap: 8px; }
+
+  .web-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+
+  .web-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    width: 110px;
+    flex-shrink: 0;
+  }
+
+  .web-value {
+    flex: 1;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  .web-copy-btn {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+
+  .web-copy-btn:hover { background: var(--navy-mid); }
+  .web-copy-btn.ok { background: #2E7D32; }
+
+  /* ── Error ── */
+  .error-msg {
+    font-size: 13px;
+    color: #C62828;
+    background: #FFF3F3;
+    border: 1px solid #FFCDD2;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: none;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: #9AA3AF;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 500px) {
+    main { margin: 16px auto; }
+    .card { padding: 18px; }
+    .header-inner { padding: 16px 20px; }
+    .output-box { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-stripe"></div>
+  <div class="header-inner">
+    <div class="badge-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2zm-1 13.5l-3.5-3.5 1.41-1.41L11 12.67l4.09-4.08 1.41 1.41L11 15.5z"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>Roxwood Smart Card</h1>
+      <p>Spreadsheet Formatter</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="card-title">Input — Teks Format Smart Card</div>
+    <textarea id="input" rows="10" oninput="scheduleConvert()" placeholder="FORMAT PEMBUATAN SMART CARD ROXWOOD
+NAMA LENGKAP         : 
+TEMPAT TANGGAL LAHIR : 
+JENIS KELAMIN        : 
+PEKERJAAN            : 
+JABATAN              : 
+NO HP                : 
+KEPERLUAN            : PEMBUATAN SMART CARD ROXWOOD"></textarea>
+
+    <div id="errorMsg" class="error-msg"></div>
+
+    <div class="controls">
+      <span class="ctrl-label">Masa expired:</span>
+      <div class="toggle-group">
+        <button id="btn1y" class="active" onclick="setExp('1y')">1 Tahun</button>
+        <button id="btn1m" onclick="setExp('1m')">1 Bulan</button>
+      </div>
+      <label class="kta-label">
+        <input type="checkbox" id="ktaCheck" onchange="toggleKta()">
+        <span>KTA</span>
+      </label>
+      <button class="btn-clear" onclick="clearInput()">Hapus</button>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div class="card">
+    <div class="output-header">
+      <div class="card-title" style="margin-bottom:0">Output</div>
+      <button class="btn-copy" id="btnCopy" onclick="copyResult()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Salin
+      </button>
+    </div>
+
+    <div class="output-box" id="output"><span class="placeholder">Hasil akan muncul di sini setelah konversi...</span></div>
+
+    <!-- KTA Output -->
+    <div id="ktaSection" style="display:none; margin-top:14px;">
+      <div class="output-header" style="margin-bottom:8px;">
+        <div class="card-title" style="margin-bottom:0">KTA</div>
+        <button class="btn-copy" id="btnCopyKta" onclick="copyKta()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Salin KTA
+        </button>
+      </div>
+      <div class="output-box" id="outputKta"><span class="placeholder">Hasil KTA akan muncul setelah konversi...</span></div>
+      <div style="margin-top:10px;">
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#5B8DEF"></div>Jabatan</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#5B8DEF"></div>Masa Expired KTA (2 Bulan)</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot"></div>Nama Lengkap</div>
+        <div class="legend-item"><div class="legend-dot"></div>Tanggal Lahir</div>
+        <div class="legend-item"><div class="legend-dot"></div>Pekerjaan</div>
+        <div class="legend-item"><div class="legend-dot"></div>Masa Berlaku</div>
+        <div class="legend-item"><div class="legend-dot"></div>Masa Expired</div>
+        <div class="legend-item"><div class="legend-dot"></div>No HP</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Website -->
+  <div class="card" id="websiteCard" style="display:none;">
+    <div class="card-title">Input Website</div>
+    <div class="web-fields">
+      <div class="web-row">
+        <span class="web-label">Nama Lengkap</span>
+        <span class="web-value" id="wNama">—</span>
+        <button class="web-copy-btn" onclick="copyField('wNama', this)">Salin</button>
+      </div>
+      <div class="web-row">
+        <span class="web-label">Kota</span>
+        <span class="web-value" id="wKota">ROXWOOD</span>
+        <button class="web-copy-btn" onclick="copyField('wKota', this)">Salin</button>
+      </div>
+      <div class="web-row">
+        <span class="web-label">Tanggal Lahir</span>
+        <span class="web-value" id="wTgl">—</span>
+        <button class="web-copy-btn" onclick="copyField('wTgl', this)">Salin</button>
+      </div>
+      <div class="web-row">
+        <span class="web-label">Nationality</span>
+        <span class="web-value" id="wNat">INDOPRIDE</span>
+        <button class="web-copy-btn" onclick="copyField('wNat', this)">Salin</button>
+      </div>
+      <div class="web-row">
+        <span class="web-label">Pekerjaan</span>
+        <span class="web-value" id="wPekerjaan">—</span>
+        <button class="web-copy-btn" onclick="copyField('wPekerjaan', this)">Salin</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Roxwood &mdash; Internal Tool &mdash; Tab-separated output</footer>
+
+<script>
+const BULAN = {
+  'JANUARI':'01','FEBRUARI':'02','MARET':'03','APRIL':'04','MEI':'05','JUNI':'06',
+  'JULI':'07','AGUSTUS':'08','SEPTEMBER':'09','OKTOBER':'10','NOVEMBER':'11','DESEMBER':'12'
+};
+
+let expType = '1y';
+
+function setExp(type) {
+  expType = type;
+  document.getElementById('btn1y').classList.toggle('active', type === '1y');
+  document.getElementById('btn1m').classList.toggle('active', type === '1m');
+  convert();
+}
+
+function getField(lines, key) {
+  const line = lines.find(l => l.toUpperCase().includes(key));
+  if (!line) return null;
+  const idx = line.indexOf(':');
+  if (idx === -1) return null;
+  return line.substring(idx + 1).trim();
+}
+
+// Tanggal untuk website: MM/DD/YYYY
+function parseTanggalWeb(raw) {
+  // DD/MM/YYYY atau DD-MM-YYYY → ubah ke MM/DD/YYYY
+  const slashDash = raw.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+  if (slashDash) {
+    const d = slashDash[1].padStart(2,'0');
+    const m = slashDash[2].padStart(2,'0');
+    const y = slashDash[3];
+    return m + '/' + d + '/' + y;
+  }
+  // Format koma: ambil token angka saja
+  const tokens = raw.split(',').map(t => t.trim()).filter(t => /^\d+$/.test(t));
+  if (tokens.length >= 3) {
+    if (tokens[0].length === 4) {
+      // YYYY,MM,DD
+      return tokens[1].padStart(2,'0') + '/' + tokens[2].padStart(2,'0') + '/' + tokens[0];
+    }
+    if (tokens[2].length === 4) {
+      // DD,MM,YYYY
+      return tokens[1].padStart(2,'0') + '/' + tokens[0].padStart(2,'0') + '/' + tokens[2];
+    }
+  }
+  // Fallback: "03 JANUARI 2000"
+  const parts = raw.trim().toUpperCase().split(/\s+/);
+  if (parts.length >= 3) {
+    const d = parts[0].padStart(2,'0');
+    const m = BULAN[parts[1]] || parts[1];
+    const y = parts[2];
+    return m + '/' + d + '/' + y;
+  }
+  return raw.trim();
+}
+
+function parseTanggal(raw) {
+  // Format DD/MM/YYYY atau DD-MM-YYYY (angka saja, abaikan teks lain)
+  const slashDash = raw.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+  if (slashDash) {
+    return slashDash[1].padStart(2,'0') + '/' + slashDash[2].padStart(2,'0') + '/' + slashDash[3];
+  }
+
+  // Format dengan koma: ambil semua token angka dari string, abaikan teks
+  const tokens = raw.split(',').map(t => t.trim()).filter(t => /^\d+$/.test(t));
+  if (tokens.length >= 3) {
+    // Deteksi urutan: jika token pertama 4 digit = YYYY,MM,DD
+    if (tokens[0].length === 4) {
+      const y = tokens[0], m = tokens[1].padStart(2,'0'), d = tokens[2].padStart(2,'0');
+      return d + '/' + m + '/' + y;
+    }
+    // Jika token ketiga 4 digit = DD,MM,YYYY
+    if (tokens[2].length === 4) {
+      return tokens[0].padStart(2,'0') + '/' + tokens[1].padStart(2,'0') + '/' + tokens[2];
+    }
+  }
+
+  // Fallback: "03 JANUARI 2000 KOTA" — ambil 3 token pertama saja
+  const parts = raw.trim().toUpperCase().split(/\s+/);
+  if (parts.length >= 3) {
+    const d = parts[0].padStart(2, '0');
+    const m = BULAN[parts[1]] || parts[1];
+    const y = parts[2];
+    return d + '/' + m + '/' + y;
+  }
+  return raw.trim();
+}
+
+function formatDate(date) {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return d + '/' + m + '/' + y;
+}
+
+function getJakartaDate() {
+  const now = new Date();
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000);
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function clearError() {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '';
+  el.style.display = 'none';
+}
+
+function clearInput() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').innerHTML = '<span class="placeholder">Hasil akan muncul di sini setelah konversi...</span>';
+  document.getElementById('outputKta').innerHTML = '<span class="placeholder">Hasil KTA akan muncul setelah konversi...</span>';
+  document.getElementById('websiteCard').style.display = 'none';
+  document.getElementById('wNama').textContent = '—';
+  document.getElementById('wTgl').textContent = '—';
+  document.getElementById('wPekerjaan').textContent = '—';
+  clearError();
+}
+
+function toggleKta() {
+  const checked = document.getElementById('ktaCheck').checked;
+  document.getElementById('ktaSection').style.display = checked ? 'block' : 'none';
+  document.getElementById('ktaCheck').closest('label').classList.toggle('checked', checked);
+}
+
+let _convertTimer = null;
+function scheduleConvert() {
+  clearTimeout(_convertTimer);
+  _convertTimer = setTimeout(convert, 400);
+}
+
+function convert() {
+  clearError();
+  const text = document.getElementById('input').value.trim();
+
+  if (!text) {
+    clearError();
+    return;
+  }
+
+  const lines = text.split('\n');
+
+  const nama = getField(lines, 'NAMA LENGKAP');
+  const ttl = getField(lines, 'TEMPAT TANGGAL LAHIR') || getField(lines, 'TANGGAL LAHIR');
+  const pekerjaan = getField(lines, 'PEKERJAAN');
+  const jabatan = getField(lines, 'JABATAN') || '';
+  const noHp = getField(lines, 'NO HP');
+
+  const missing = [];
+  if (!nama) missing.push('NAMA LENGKAP');
+  if (!ttl) missing.push('TEMPAT TANGGAL LAHIR');
+  if (!pekerjaan) missing.push('PEKERJAAN');
+  if (!noHp) missing.push('NO HP');
+
+  if (missing.length > 0) {
+    showError('Field tidak ditemukan: ' + missing.join(', '));
+    return;
+  }
+
+  const tglLahir = parseTanggal(ttl);
+  const today = getJakartaDate();
+  const berlaku = formatDate(today);
+
+  const exp = new Date(today);
+  if (expType === '1m') {
+    exp.setMonth(exp.getMonth() + 1);
+  } else {
+    exp.setFullYear(exp.getFullYear() + 1);
+  }
+  const expired = formatDate(exp);
+
+  const result = [nama, tglLahir, pekerjaan, berlaku, expired, noHp].join('\t');
+
+  const box = document.getElementById('output');
+  box.innerHTML = '';
+  box.textContent = result;
+
+  // KTA output (Jabatan + Expired 2 bulan dari hari ini)
+  const ktaExp = new Date(today);
+  ktaExp.setMonth(ktaExp.getMonth() + 2);
+  const ktaResult = [jabatan, formatDate(ktaExp)].join('\t');
+  const ktaBox = document.getElementById('outputKta');
+  ktaBox.innerHTML = '';
+  ktaBox.textContent = ktaResult;
+
+  // Populate Input Website card
+  document.getElementById('wNama').textContent = nama;
+  document.getElementById('wTgl').textContent = parseTanggalWeb(ttl);
+  document.getElementById('wPekerjaan').textContent = pekerjaan;
+  document.getElementById('websiteCard').style.display = 'block';
+
+  // reset copy buttons
+  const btn = document.getElementById('btnCopy');
+  btn.className = 'btn-copy';
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Salin`;
+}
+
+function copyField(id, btn) {
+  const text = document.getElementById(id).textContent;
+  if (!text || text === '—') return;
+  function markCopied() {
+    btn.textContent = '✓';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'Salin'; btn.classList.remove('ok'); }, 2000);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+  } else {
+    fallbackCopy(text, markCopied);
+  }
+}
+
+function copyKta() {
+  const text = document.getElementById('outputKta').textContent;
+  if (!text || text.includes('Hasil KTA')) return;
+  const btn = document.getElementById('btnCopyKta');
+  function markCopied() {
+    btn.className = 'btn-copy success';
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg> Tersalin!`;
+    setTimeout(() => {
+      btn.className = 'btn-copy';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Salin KTA`;
+    }, 2500);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+  } else {
+    fallbackCopy(text, markCopied);
+  }
+}
+
+function copyResult() {
+  const text = document.getElementById('output').textContent;
+  if (!text || text.includes('Hasil akan muncul')) return;
+
+  const btn = document.getElementById('btnCopy');
+
+  function markCopied() {
+    btn.className = 'btn-copy success';
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg> Tersalin!`;
+    setTimeout(() => {
+      btn.className = 'btn-copy';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Salin`;
+    }, 2500);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+  } else {
+    fallbackCopy(text, markCopied);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand('copy'); cb(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+</script>
+
+</body>
+</html>
