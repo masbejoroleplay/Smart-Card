@@ -502,68 +502,57 @@ function getField(lines, key) {
 }
 
 // Tanggal untuk website: MM/DD/YYYY
-function parseTanggalWeb(raw) {
-  // DD/MM/YYYY atau DD-MM-YYYY → ubah ke MM/DD/YYYY
-  const slashDash = raw.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
-  if (slashDash) {
-    const d = slashDash[1].padStart(2,'0');
-    const m = slashDash[2].padStart(2,'0');
-    const y = slashDash[3];
-    return m + '/' + d + '/' + y;
+// Normalisasi tahun 2 digit → 4 digit
+function fixYear(y) {
+  if (y.length === 2) {
+    const n = parseInt(y, 10);
+    return (n <= 30 ? 2000 + n : 1900 + n).toString();
   }
-  // Format koma: ambil token angka saja
-  const tokens = raw.split(',').map(t => t.trim()).filter(t => /^\d+$/.test(t));
-  if (tokens.length >= 3) {
-    if (tokens[0].length === 4) {
-      // YYYY,MM,DD
-      return tokens[1].padStart(2,'0') + '/' + tokens[2].padStart(2,'0') + '/' + tokens[0];
+  return y;
+}
+
+// Ekstrak [DD, MM, YYYY] dari string mentah — abaikan nama kota/teks
+function extractDMY(raw) {
+  // Normalisasi: ganti " - " atau " / " (spasi di sekitar separator) jadi separator bersih
+  const normalized = raw.replace(/\s*[\-\/]\s*/g, '/');
+
+  // Coba DD/MM/YY atau DD/MM/YYYY dalam normalized
+  const m1 = normalized.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+  if (m1) return [m1[1], m1[2], fixYear(m1[3])];
+
+  // Format koma: "Roxwood, 19 - 02 - 2006" → split koma, ambil token angka saja
+  const commaTokens = raw.split(',').flatMap(t => t.trim().split(/\s*[\-\/]\s*/))
+    .map(t => t.trim()).filter(t => /^\d+$/.test(t));
+  if (commaTokens.length >= 3) {
+    if (commaTokens[0].length >= 3) {
+      // YYYY, MM, DD
+      return [commaTokens[2], commaTokens[1], fixYear(commaTokens[0])];
     }
-    if (tokens[2].length === 4) {
-      // DD,MM,YYYY
-      return tokens[1].padStart(2,'0') + '/' + tokens[0].padStart(2,'0') + '/' + tokens[2];
-    }
+    // DD, MM, YYYY
+    return [commaTokens[0], commaTokens[1], fixYear(commaTokens[2])];
   }
-  // Fallback: "03 JANUARI 2000"
+
+  // Fallback: "03 JANUARI 2000 KOTA"
   const parts = raw.trim().toUpperCase().split(/\s+/);
-  if (parts.length >= 3) {
-    const d = parts[0].padStart(2,'0');
-    const m = BULAN[parts[1]] || parts[1];
-    const y = parts[2];
-    return m + '/' + d + '/' + y;
+  if (parts.length >= 3 && BULAN[parts[1]]) {
+    return [parts[0], BULAN[parts[1]], fixYear(parts[2])];
   }
-  return raw.trim();
+
+  return null;
+}
+
+function parseTanggalWeb(raw) {
+  const dmy = extractDMY(raw);
+  if (!dmy) return raw.trim();
+  const [d, m, y] = dmy;
+  return m.padStart(2,'0') + '/' + d.padStart(2,'0') + '/' + y;
 }
 
 function parseTanggal(raw) {
-  // Format DD/MM/YYYY atau DD-MM-YYYY (angka saja, abaikan teks lain)
-  const slashDash = raw.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
-  if (slashDash) {
-    return slashDash[1].padStart(2,'0') + '/' + slashDash[2].padStart(2,'0') + '/' + slashDash[3];
-  }
-
-  // Format dengan koma: ambil semua token angka dari string, abaikan teks
-  const tokens = raw.split(',').map(t => t.trim()).filter(t => /^\d+$/.test(t));
-  if (tokens.length >= 3) {
-    // Deteksi urutan: jika token pertama 4 digit = YYYY,MM,DD
-    if (tokens[0].length === 4) {
-      const y = tokens[0], m = tokens[1].padStart(2,'0'), d = tokens[2].padStart(2,'0');
-      return d + '/' + m + '/' + y;
-    }
-    // Jika token ketiga 4 digit = DD,MM,YYYY
-    if (tokens[2].length === 4) {
-      return tokens[0].padStart(2,'0') + '/' + tokens[1].padStart(2,'0') + '/' + tokens[2];
-    }
-  }
-
-  // Fallback: "03 JANUARI 2000 KOTA" — ambil 3 token pertama saja
-  const parts = raw.trim().toUpperCase().split(/\s+/);
-  if (parts.length >= 3) {
-    const d = parts[0].padStart(2, '0');
-    const m = BULAN[parts[1]] || parts[1];
-    const y = parts[2];
-    return d + '/' + m + '/' + y;
-  }
-  return raw.trim();
+  const dmy = extractDMY(raw);
+  if (!dmy) return raw.trim();
+  const [d, m, y] = dmy;
+  return d.padStart(2,'0') + '/' + m.padStart(2,'0') + '/' + y;
 }
 
 function formatDate(date) {
