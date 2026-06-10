@@ -564,7 +564,15 @@ function formatDate(date) {
 
 function getJakartaDate() {
   const now = new Date();
-  return new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  // Gunakan Intl untuk ambil tanggal Jakarta yang benar, tanpa double-offset
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(now);
+  const y = parts.find(p => p.type === 'year').value;
+  const m = parts.find(p => p.type === 'month').value;
+  const d = parts.find(p => p.type === 'day').value;
+  return new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
 }
 
 function showError(msg) {
